@@ -91,6 +91,22 @@
   .vinc .ok { color:var(--verde-esc); } .vinc .ab { color:var(--ambar-esc); }
   .tag { display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; border:1px solid transparent; }
   .t-vig, .t-pago { background:#e8f7f0; color:#14754e; border-color:#b6e2cd; }
+  /* vigência: selo sempre com ícone + texto */
+  .vg { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; border:1px solid; white-space:nowrap; }
+  .vg-vigente { background:#e8f7f0; color:#14754e; border-color:#b6e2cd; }
+  .vg-atencao { background:#fdf5e4; color:#8a5a00; border-color:#ecd39c; }
+  .vg-critico { background:#fde9e2; color:#b4330f; border-color:#f2b7a3; }
+  .vg-encerrado, .vg-semdata { background:#eef0f3; color:#4b5563; border-color:#d3d8df; }
+  .vg-cont { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:14px; }
+  .vg-cont div { border-radius:12px; padding:10px 12px; border:1px solid; }
+  .vg-cont b { display:block; font-size:24px; line-height:1.1; }
+  .vg-cont span { font-size:11.5px; font-weight:700; }
+  .vg-linha { position:relative; height:12px; background:#e6eef0; border-radius:6px; margin:14px 0 6px; }
+  .vg-linha i { position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:var(--azul); }
+  .vg-linha em { position:absolute; top:-6px; width:2px; height:24px; background:#10213d; }
+  .vg-linha em:after { content:'hoje'; position:absolute; top:-16px; left:-12px; font-size:10px; font-style:normal; color:#10213d; font-weight:700; }
+  .vg-ref { display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); }
+  @media (max-width:1100px) { .vg-cont { grid-template-columns:repeat(2,1fr); } }
   .t-enc { background:#fdecec; color:var(--verm); border-color:#f3c0c0; }
   .t-ab, .t-com { background:#fdf5e4; color:var(--ambar-esc); border-color:#ecd39c; }
   .t-sem { background:#f1f4f8; color:#475569; border-color:#d5dce5; }
@@ -143,6 +159,13 @@
       <div class="g-card"><h3>Semáforo de alertas</h3><div class="g-sub">Clique em um alerta para abrir o contrato</div><div id="gAlertas"></div></div>
     </div>
 
+    <div class="secao">Vigência dos contratos</div>
+    <div class="g-card">
+      <div class="vg-cont" id="gVigCont"></div>
+      <h3>Alertas de vigência</h3><div class="g-sub" id="gVigSub">Calculados com a data de hoje · clique para abrir o contrato</div>
+      <div id="gVigAlertas"></div>
+    </div>
+
     <div class="secao">Execução por contrato — percentual do empenhado líquido</div>
     <div class="g-card" id="gBarras"></div>
 
@@ -162,6 +185,9 @@
 
     <div class="secao">Identificação</div>
     <div class="caixa ident" id="cIdent"></div>
+
+    <div class="secao">Vigência</div>
+    <div class="caixa" id="cVig"></div>
 
     <div class="secao">Execução contratual — posição atual</div>
     <div class="kpis" id="cKpis"></div>
@@ -253,8 +279,53 @@
   }
 
   const rotPg = y => y['Referência'] || y['Solicitação SYDLE'] || y.Processo || 'Pagamento';
-  const situacao = c => !c['Fim da vigência'] ? '' :
-    (new Date(c['Fim da vigência']) < hoje ? '<span class="tag t-enc">Encerrado</span>' : '<span class="tag t-vig">Vigente</span>');
+  /* ---------- VIGÊNCIA ----------
+     Calculada no navegador com a data de hoje (horário local). Fonte: aba Contratos,
+     colunas "Início da vigência" e "Fim da vigência". A coluna "Situação" da planilha não é usada. */
+  const dataLocal = v => {               // "2026-09-05T00:00:00" -> 05/09/2026 00:00 no horário local
+    if (!v) return null;
+    const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(v);
+    return isNaN(d) ? null : d;
+  };
+  const dBR = d => d ? d.toLocaleDateString('pt-BR') : '—';
+  const nDias = n => `${n} ${Math.abs(n) === 1 ? 'dia' : 'dias'}`;
+  const FAIXAS = {
+    vigente:   { cls: 'vg-vigente',   ic: '✓', nome: 'Vigente',   desc: 'mais de 120 dias' },
+    atencao:   { cls: 'vg-atencao',   ic: '⚠', nome: 'Atenção',   desc: '31 a 120 dias' },
+    critico:   { cls: 'vg-critico',   ic: '!', nome: 'Crítico',   desc: '0 a 30 dias' },
+    encerrado: { cls: 'vg-encerrado', ic: '■', nome: 'Encerrado', desc: 'data já passou' },
+    semdata:   { cls: 'vg-semdata',   ic: '?', nome: 'Sem data',  desc: 'fim não informado' },
+  };
+  function vigencia(c) {
+    const ini = dataLocal(c['Início da vigência']), fim = dataLocal(c['Fim da vigência']);
+    const hj = new Date(); hj.setHours(0, 0, 0, 0);
+    const periodo = fim ? (ini ? `${dBR(ini)} a ${dBR(fim)}` : `Até ${dBR(fim)}`) : (ini ? `Desde ${dBR(ini)}` : 'Vigência não informada');
+    if (!fim) return { faixa: 'semdata', rotulo: 'Vigência não informada', ini, fim, dias: null, periodo, sessenta: false };
+    const dias = Math.round((fim - hj) / 864e5);
+    // vigência total de 60 meses: fim = início + 60 meses (tolerância de 1 dia para o "menos um dia" usual)
+    let sessenta = false;
+    if (ini) { const lim = new Date(ini.getFullYear(), ini.getMonth() + 60, ini.getDate()); sessenta = Math.abs(Math.round((fim - lim) / 864e5)) <= 1; }
+    let faixa, rotulo;
+    if (dias < 0) { faixa = 'encerrado'; rotulo = `Encerrado em ${dBR(fim)}`; }
+    else if (dias <= 30) { faixa = 'critico'; rotulo = dias === 0 ? 'Vence hoje' : `Vence em ${nDias(dias)}`; }
+    else if (dias <= 120) { faixa = 'atencao'; rotulo = `Vence em ${nDias(dias)}`; }
+    else { faixa = 'vigente'; rotulo = `Vigente · ${nDias(dias)} restantes`; }
+    return { faixa, rotulo, ini, fim, dias, periodo, sessenta, hoje: hj };
+  }
+  const seloVig = v => `<span class="vg ${FAIXAS[v.faixa].cls}"><span aria-hidden="true">${FAIXAS[v.faixa].ic}</span>${v.rotulo}</span>`;
+  const situacao = c => seloVig(vigencia(c));
+  // alertas de vigência de um contrato (t = cálculos financeiros do contrato)
+  function alertasVig(c, t) {
+    const v = vigencia(c), out = [];
+    if (v.fim && v.dias >= 0 && v.dias <= 120)
+      out.push({ nivel: v.dias <= 30 ? 'critico' : 'atencao', texto: `Vigência termina em ${dBR(v.fim)} (${nDias(v.dias)}). Avaliar prorrogação ou nova contratação.` });
+    if (v.sessenta && v.faixa !== 'encerrado')
+      out.push({ nivel: 'atencao', texto: `Limite de 60 meses em ${dBR(v.fim)}. Não cabe nova prorrogação: iniciar a nova contratação.` });
+    if (v.faixa === 'encerrado' && t && t.saldo > 0.004)
+      out.push({ nivel: 'critico', texto: `Contrato encerrado com saldo de ${R$(t.saldo)}${FONTE ? ' nesta fonte' : ''}. Liquidar o executado e anular o saldo remanescente do empenho.` });
+    return out;
+  }
 
   /* ---------- cálculos de um contrato ---------- */
   function calcular(cod) {
@@ -291,7 +362,7 @@
       L += t.liquido; PG += t.pago; AB += t.aberto; S += t.saldo; AN += t.anulTot;
       return `<tr class="clic" onclick="irPara('${c.Contrato}')">
         <td style="white-space:nowrap"><b>${c.Contrato}</b></td><td>${TX(c.Contratada)}<span class="fraco">${TX(c.Categoria)}</span></td>
-        <td style="white-space:nowrap">${situacao(c)}<span class="fraco">até ${DT(c['Fim da vigência']) || '—'}</span></td>
+        <td style="white-space:nowrap">${situacao(c)}<span class="fraco">${vigencia(c).periodo}</span></td>
         <td class="n">${R$(c['Valor global (R$)'])}</td>
         <td class="n">${tem ? R$(t.liquido) : '—'}</td><td class="n">${tem ? R$(t.anulTot) : '—'}</td>
         <td class="n">${t.p.length ? R$(t.pago) : '—'}</td><td class="n">${t.aberto ? R$(t.aberto) : '—'}</td>
@@ -336,17 +407,24 @@
       if (t.saldo < 0) al.push({ nivel: 'critico', titulo: nome, texto: `Pago supera o empenhado líquido em ${R$(-t.saldo)}${FONTE ? ' nesta fonte' : ''}`, onclick: ir });
       if (!FONTE && limE && t.liquido > limE) al.push({ nivel: 'critico', titulo: nome, texto: `Empenhado acima do limite de empenho 2026 (${P2(t.liquido / limE)})`, onclick: ir });
       else if (!FONTE && limE && t.liquido >= limE * 0.9) al.push({ nivel: 'atencao', titulo: nome, texto: `Empenhado em ${P2(t.liquido / limE)} do limite de empenho 2026`, onclick: ir });
-      if (c['Fim da vigência']) {
-        const d = dias(c['Fim da vigência']);
-        if (d < 0) al.push({ nivel: 'atencao', titulo: nome, texto: `Vigência encerrada em ${DT(c['Fim da vigência'])}`, onclick: ir });
-        else if (d <= 90) al.push({ nivel: 'atencao', titulo: nome, texto: `Vigência termina em ${d} dia(s) (${DT(c['Fim da vigência'])})`, onclick: ir });
-      }
+      alertasVig(c, t).forEach(a => al.push({ nivel: a.nivel, titulo: nome, texto: a.texto, onclick: ir }));
       if (t.aberto > 0) al.push({ nivel: 'atencao', titulo: nome, texto: `${t.abertos.length} pagamento(s) em aberto · ${R$(t.aberto)}`, onclick: ir });
     });
     const comAlerta = new Set(al.map(a => a.titulo));
     const semAlerta = DADOS.filter(d => !comAlerta.has(`${d.c.Contrato} · ${d.c.Contratada || ''}`)).length;
     if (semAlerta) al.push({ nivel: 'ok', titulo: `${semAlerta} contrato(s) sem alertas`, texto: 'Vigentes, dentro do limite e sem pagamentos pendentes' });
     G.alertas(document.getElementById('gAlertas'), al);
+
+    // Vigência: contadores por faixa e alertas
+    const cont = { vigente: 0, atencao: 0, critico: 0, encerrado: 0, semdata: 0 }, alV = [];
+    DADOS.forEach(({ c, t }) => {
+      cont[vigencia(c).faixa]++;
+      alertasVig(c, t).forEach(a => alV.push({ nivel: a.nivel, titulo: `${c.Contrato} · ${c.Contratada || ''}`, texto: a.texto, onclick: () => irPara(c.Contrato) }));
+    });
+    document.getElementById('gVigCont').innerHTML = Object.entries(FAIXAS).map(([k, f]) =>
+      `<div class="${f.cls}"><span aria-hidden="true">${f.ic}</span> <span>${f.nome}</span><b>${cont[k]}</b><span style="font-weight:500">${f.desc}</span></div>`).join('');
+    document.getElementById('gVigSub').textContent = `Calculados com a data de hoje (${dBR(new Date())}) · clique para abrir o contrato`;
+    G.alertas(document.getElementById('gVigAlertas'), alV, 'Nenhum alerta de vigência');
 
     // Barras 100% por contrato
     G.barras100(document.getElementById('gBarras'), {
@@ -385,7 +463,19 @@
     const limE = Number(c['Limite de empenho 2026 (R$)']) || null, limP = Number(c['Limite de pagamento 2026 (R$)']) || null;
 
     // Identificação
-    const vig = [DT(c['Início da vigência']) ? 'de ' + DT(c['Início da vigência']) : null, DT(c['Fim da vigência']) ? 'até ' + DT(c['Fim da vigência']) : null].filter(Boolean).join(' ');
+    const vg = vigencia(c), vig = vg.periodo;
+    const avs = alertasVig(c, t);
+    let linhaTempo = '';
+    if (vg.ini && vg.fim && vg.fim > vg.ini) {
+      const pct = Math.max(0, Math.min(100, (vg.hoje - vg.ini) / (vg.fim - vg.ini) * 100));
+      linhaTempo = `<div class="vg-linha"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></div>
+        <div class="vg-ref"><span>Início ${dBR(vg.ini)}</span><span>${pct.toFixed(0)}% do prazo decorrido</span><span>Fim ${dBR(vg.fim)}</span></div>`;
+    }
+    document.getElementById('cVig').innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">${seloVig(vg)}<span style="font-size:13px;color:var(--muted)">${vg.periodo}${vg.sessenta ? ' · vigência total de 60 meses' : ''}</span></div>
+      ${linhaTempo}
+      <div style="margin-top:12px" id="cVigAl"></div>`;
+    G.alertas(document.getElementById('cVigAl'), avs.map(a => ({ nivel: a.nivel, titulo: a.nivel === 'critico' ? 'Ação imediata' : 'Planejar', texto: a.texto })), 'Sem alertas de vigência');
     document.getElementById('cIdent').innerHTML = `
       <div><h2>${c.Contrato} · ${TX(c.Contratada)} ${situacao(c)}</h2>
         <div class="obj">${TX(c.Objeto)}</div>

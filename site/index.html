@@ -131,6 +131,35 @@
   @media (max-width:640px) { .kpis, .mini, .kpis.k4 { grid-template-columns:1fr; } main, .hwrap { padding-left:16px; padding-right:16px; } select { min-width:0; width:100%; } }
   header { border-bottom:4px solid #3fb6c4; }
   .selo { display:inline-block; font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); padding:3px 8px; border-radius:20px; margin-bottom:6px; }
+
+  /* conferência com o SIAFE */
+  .btn-conf { position:relative; font-weight:700; }
+  .btn-conf .badge { display:inline-block; min-width:20px; padding:1px 6px; border-radius:999px; background:#b91c1c; color:#fff; font-size:11.5px; text-align:center; margin-left:4px; }
+  .btn-conf.ok .badge { background:#1f9d68; }
+  .gaveta { position:fixed; inset:0; z-index:40; }
+  .gaveta .gv-fundo { position:absolute; inset:0; background:rgba(9,30,36,.45); }
+  .gaveta .gv-painel { position:absolute; top:0; right:0; bottom:0; width:min(760px,100%); background:var(--bg); box-shadow:-10px 0 30px rgba(0,0,0,.2); display:flex; flex-direction:column; }
+  .gv-topo { background:linear-gradient(115deg,#0b3a46,#14707f); color:#fff; padding:18px 22px; display:flex; align-items:center; gap:10px; border-bottom:4px solid #3fb6c4; }
+  .gv-topo h3 { margin:0; font-size:18px; flex:1; }
+  .gv-corpo { overflow:auto; padding:16px 22px 30px; }
+  .cf-nota { font-size:12.5px; color:var(--muted); line-height:1.5; }
+  .cf-chips { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 6px; }
+  .cf-chip { font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid #d3dde2; background:#fff; }
+  .cf-bloco { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:12px; }
+  .cf-bloco h4 { margin:0 0 6px; font-size:14px; display:flex; gap:10px; align-items:center; }
+  .cf-bloco h4 a { color:var(--navy); text-decoration:none; } .cf-bloco h4 a:hover { text-decoration:underline; }
+  .cf-n { margin-left:auto; font-size:11.5px; font-weight:700; color:#b91c1c; background:#fdecec; padding:2px 8px; border-radius:999px; }
+  .cf-tot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px; font-size:12px; color:#4b5b70; background:#f3f7f7; border-radius:8px; padding:6px 10px; margin-bottom:6px; }
+  .cf-lista { list-style:none; margin:0; padding:0; }
+  .cf-lista li { display:grid; grid-template-columns:26px 1fr; gap:8px; padding:8px 2px; border-bottom:1px dashed #e3eaee; font-size:13px; line-height:1.45; }
+  .cf-lista li:last-child { border-bottom:0; }
+  .cf-ic { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:#fff; background:#14707f; }
+  .cf-rot { font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#14707f; }
+  .cf-situacao .cf-ic { background:#1f9d68; } .cf-situacao .cf-rot { color:#17744d; }
+  .cf-anulacao .cf-ic, .cf-conferir .cf-ic { background:#b77900; } .cf-anulacao .cf-rot, .cf-conferir .cf-rot { color:#8a5a00; }
+  .cf-info .cf-ic { background:#8a96a6; } .cf-info .cf-rot { color:#5c6b7c; }
+  .cf-chip.cf-situacao { border-color:#b6e2cd; } .cf-chip.cf-anulacao, .cf-chip.cf-conferir { border-color:#ecd39c; }
+  .cf-okmsg { color:#17744d; font-weight:700; font-size:13px; padding:6px 0; }
 </style>
 <script src="graficos.js"></script>
 </head>
@@ -139,10 +168,18 @@
   <div class="hwrap">
     <div><span class="selo">Gestão de contratos · planilha de execução</span><h1>Execução Contratual</h1><p>SEGOV / TJCE · <span id="atualizado">Carregando dados…</span></p></div>
     <div class="espaco"></div>
+    <button class="btn btn-conf" id="btnConf" onclick="abrirConf()" style="display:none" title="Diferenças entre a planilha e o SIAFE">⟳ Para atualizar <span class="badge" id="nConf">0</span></button>
     <a class="btn" href="siafe/" style="text-decoration:none">Painel SIAFE →</a>
   </div>
 </header>
 
+<div id="gaveta" class="gaveta oculto" role="dialog" aria-label="Conferência com o SIAFE">
+  <div class="gv-fundo" onclick="fecharConf()"></div>
+  <aside class="gv-painel">
+    <div class="gv-topo"><h3>Para atualizar — conferência com o SIAFE</h3><button class="btn" onclick="copiarConf(this)">Copiar lista</button><button class="btn" onclick="fecharConf()">Fechar ✕</button></div>
+    <div class="gv-corpo" id="gvCorpo"></div>
+  </aside>
+</div>
 <main>
   <div id="erro"></div>
   <div class="fonte-bar" id="fonteBar"></div>
@@ -188,6 +225,9 @@
 
     <div class="secao">Vigência</div>
     <div class="caixa" id="cVig"></div>
+
+    <div class="secao">Conferência com o SIAFE</div>
+    <div class="caixa" id="cConf"></div>
 
     <div class="secao">Execução contratual — posição atual</div>
     <div class="kpis" id="cKpis"></div>
@@ -374,10 +414,17 @@
        <th class="n">Empenhado líquido</th><th class="n">Anulações</th><th class="n">Pago</th><th class="n">Em aberto</th><th class="n">Saldo s/ empenhos</th><th class="n">% executado</th></tr></thead>
        <tbody>${linhas}</tbody>
        <tfoot><tr><td colspan="4">TOTAL</td><td class="n">${R$(L)}</td><td class="n">${R$(AN)}</td><td class="n">${R$(PG)}</td><td class="n">${R$(AB)}</td><td class="n">${R$(S)}</td><td class="n">${P2(L ? PG / L : null)}</td></tr></tfoot>`;
+    // contagens (respeitam o filtro de Fonte / UG)
+    const cods = new Set(DADOS.map(d => d.c.Contrato));
+    const eC = E.filter(x => cods.has(x.Contrato)), pC = P.filter(y => cods.has(y.Contrato));
+    const nNE = new Set(eC.filter(x => x.Tipo === 'Empenho').map(x => x['Nº do empenho'])).size;
+    const nAn = eC.filter(x => x.Tipo === 'Anulação').length;
+    const nPg = pC.filter(y => y['Situação'] === 'Pago').length, nAb = pC.filter(y => y['Situação'] === 'Em aberto').length;
+    const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
     document.getElementById('gKpis').innerHTML = [
-      ['azul', 'Total empenhado (líquido)', R$(L), 'Anulações: ' + R$(AN)],
-      ['verde', 'Total pago', R$(PG), P2(L ? PG / L : null) + ' do empenhado líquido'],
-      ['ambar', 'Pagamentos em aberto', R$(AB), 'Aguardando pagamento'],
+      ['azul', 'Total empenhado (líquido)', R$(L), `${pl(nNE, 'nota de empenho', 'notas de empenho')} · ${pl(cods.size, 'contrato', 'contratos')}<br>${pl(nAn, 'anulação', 'anulações')}: ${R$(AN)}`],
+      ['verde', 'Total pago', R$(PG), `${pl(nPg, 'pagamento', 'pagamentos')} · ${P2(L ? PG / L : null)} do empenhado líquido`],
+      ['ambar', 'Pagamentos em aberto', R$(AB), `${pl(nAb, 'processo aguardando', 'processos aguardando')} pagamento`],
       ['verm', 'Saldo s/ empenhos', R$(S), 'Empenhado líquido − pago'],
     ].map(k => kpi(...k)).join('');
     graficosGerais(DADOS, L, PG, AB);
@@ -460,6 +507,7 @@
   function dashboard(i) {
     const c = C[i], t = calcular(c.Contrato);
     document.getElementById('sel').value = i;
+    confContrato(c);
     const limE = Number(c['Limite de empenho 2026 (R$)']) || null, limP = Number(c['Limite de pagamento 2026 (R$)']) || null;
 
     // Identificação
@@ -604,6 +652,129 @@
   }
 
   /* ---------- navegação ---------- */
+
+  /* ---------- CONFERÊNCIA COM O SIAFE ----------
+     Compara a planilha (abas Empenhos e Pagamentos) com os relatórios do SIAFE já publicados no Painel SIAFE
+     (siafe/dados/siafe.json). Pago no SIAFE = pagamento processado (liquidado), com ou sem ordem bancária. */
+  let SIAFE = null, CONF = null;
+  const TOL = 0.05;
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const normCT = c => { const m = String(c || '').match(/CT\s*-?\s*0*(\d+)\s*\/\s*(\d{4})/i); return m ? `CT-${+m[1]}/${m[2]}` : (c || null); };
+  const ICONE = { empenho: '➕', pagamento: '➕', situacao: '✎', anulacao: '−', conferir: '⚠', cadastro: '➕', info: 'ℹ' };
+  const ROTULO = { empenho: 'Adicionar empenho', pagamento: 'Adicionar pagamento', situacao: 'Atualizar situação', anulacao: 'Ajustar empenho', conferir: 'Conferir', cadastro: 'Cadastrar contrato', info: 'Informação' };
+
+  function reconciliar() {
+    const fmt = d => d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+    const nomeUG = u => /^040001/.test(u) ? 'Contrapartida' : /^040101/.test(u) ? 'Fermoju' : u;
+    const dadosAte = (SIAFE.relatorios || []).map(r => `${nomeUG((r.ugs || [])[0] || '')} até ${fmt(r.dadosAte)}`).join(' · ') || fmt(SIAFE.dadosAte);
+    const cods = new Set(C.map(c => normCT(c.Contrato)));
+    // SIAFE agrupado por contrato > empenho > nota de liquidação
+    const S = {};
+    SIAFE.linhas.forEach(l => {
+      const k = normCT(l.contrato); if (!k) return;
+      const ne = (S[k] = S[k] || {})[l.ne] = S[k][l.ne] || { emp: 0, liq: 0, ob: 0, fonte: l.fonte, nls: {} };
+      ne.emp += l.emp; ne.liq += l.liq; ne.ob += l.pago;
+      if (l.nl) {
+        const nl = ne.nls[l.nl] = ne.nls[l.nl] || { nl: l.nl, liq: 0, ob: 0, obs: [] };
+        nl.liq += l.liq; nl.ob += l.pago;
+        if (l.ob && l.pago) nl.obs.push(l.ob);
+      }
+    });
+    const porContrato = C.map(c => {
+      const cod = normCT(c.Contrato), tarefas = [];
+      const eC = ET.filter(x => normCT(x.Contrato) === cod), pC = PT.filter(y => normCT(y.Contrato) === cod);
+      const sC = S[cod] || {};
+      // empenhos da planilha: valor líquido por número (anulações abatem o empenho de origem)
+      const pe = {};
+      eC.filter(x => x.Tipo === 'Empenho').forEach(x => pe[x['Nº do empenho']] = (pe[x['Nº do empenho']] || 0) + (Number(x[VAL]) || 0));
+      eC.filter(x => x.Tipo === 'Anulação').forEach(x => { const o = x['Empenho de origem']; if (o && o in pe) pe[o] += Number(x[VAL]) || 0; });
+      Object.entries(sC).forEach(([ne, s]) => {
+        if (!(ne in pe)) {
+          if (s.emp > TOL) tarefas.push({ tipo: 'empenho', valor: s.emp, texto: `Lançar o empenho <b>${ne}</b> de <b>${R$(s.emp)}</b> na aba Empenhos (Fonte / UG: ${esc(s.fonte)}).` });
+          return;
+        }
+        const d = pe[ne] - s.emp;
+        if (d > TOL) tarefas.push({ tipo: 'anulacao', valor: d, texto: `Empenho <b>${ne}</b>: planilha ${R$(pe[ne])}, SIAFE ${R$(s.emp)}. Diferença de <b>${R$(d)}</b>: provável anulação não lançada na aba Empenhos.` });
+        else if (d < -TOL) tarefas.push({ tipo: 'anulacao', valor: -d, texto: `Empenho <b>${ne}</b>: SIAFE ${R$(s.emp)}, planilha ${R$(pe[ne])}. SIAFE maior em <b>${R$(-d)}</b>: provável reforço do empenho ou anulação lançada a mais.` });
+      });
+      Object.keys(pe).filter(ne => !(ne in sC) && Math.abs(pe[ne]) > TOL).forEach(ne =>
+        tarefas.push({ tipo: 'conferir', valor: pe[ne], texto: `O empenho <b>${ne}</b> (${R$(pe[ne])}) não aparece no SIAFE (${dadosAte}). Conferir o número ou aguardar o próximo relatório.` }));
+
+      // pagamentos: casa cada nota de liquidação do SIAFE com um pagamento da planilha (pelo nº da NL no texto ou pelo valor)
+      const pgs = pC.filter(y => y['Situação'] === 'Pago' || y['Situação'] === 'Em aberto')
+        .map(y => ({ y, valor: Number(y[VAL]) || 0, ne: y['Empenho vinculado'], txt: [y['Observação'], y['Solicitação SYDLE'], y.Processo].join(' '), usado: false }));
+      Object.entries(sC).forEach(([ne, s]) => {
+        const nls = Object.values(s.nls).filter(n => n.liq > TOL), cand = pgs.filter(p => p.ne === ne);
+        const casar = (n, p) => {
+          p.usado = n.casado = true;
+          if (p.y['Situação'] === 'Em aberto')
+            tarefas.push({ tipo: 'situacao', valor: p.valor, texto: `Mudar para <b>Pago</b> o pagamento de <b>${R$(p.valor)}</b> do empenho ${ne} (${esc(p.y['Referência'] || p.y['Solicitação SYDLE'] || 'sem referência')}): já processado no SIAFE em ${n.nl}${n.ob > TOL ? '' : ', aguardando ordem bancária'}.` });
+        };
+        nls.forEach(n => { const p = cand.find(p => !p.usado && p.txt.includes(n.nl)); if (p) casar(n, p); });
+        nls.filter(n => !n.casado).forEach(n => { const p = cand.find(p => !p.usado && Math.abs(p.valor - n.liq) <= TOL); if (p) casar(n, p); });
+        nls.filter(n => !n.casado).forEach(n => tarefas.push({ tipo: 'pagamento', valor: n.liq,
+          texto: `Lançar pagamento de <b>${R$(n.liq)}</b> no empenho <b>${ne}</b> (${n.nl}${n.obs.length ? ' · OB ' + n.obs.join(', ') : ''})${n.ob > TOL ? '' : ' — processado no SIAFE, ainda sem ordem bancária'}.` }));
+      });
+      pgs.filter(p => !p.usado && p.y['Situação'] === 'Pago').forEach(p => tarefas.push({ tipo: 'conferir', valor: p.valor,
+        texto: `Pagamento de <b>${R$(p.valor)}</b> (${esc(p.y['Referência'] || p.y['Solicitação SYDLE'] || 'sem referência')}) vinculado ao empenho ${esc(p.ne || '—')} não foi encontrado no SIAFE. Conferir o valor, o empenho vinculado ou se foi processado depois da data do relatório (${dadosAte}).` }));
+
+      const plan = { emp: Object.values(pe).reduce((a, b) => a + b, 0), pago: pgs.filter(p => p.y['Situação'] === 'Pago').reduce((a, p) => a + p.valor, 0) };
+      const sia = { emp: Object.values(sC).reduce((a, s) => a + s.emp, 0), pago: Object.values(sC).reduce((a, s) => a + s.liq, 0) };
+      return { c, cod, tarefas, plan, sia, temSiafe: Object.keys(sC).length > 0 };
+    });
+    // contratos do SIAFE fora da planilha e empenhos sem contrato
+    const gerais = [];
+    Object.entries(S).filter(([k]) => !cods.has(k)).forEach(([k, nes]) => {
+      const emp = Object.values(nes).reduce((a, s) => a + s.emp, 0), pg = Object.values(nes).reduce((a, s) => a + s.liq, 0);
+      gerais.push({ tipo: 'cadastro', valor: emp, texto: `O contrato <b>${k}</b> tem ${Object.keys(nes).length} empenho(s) no SIAFE (${R$(emp)} empenhado, ${R$(pg)} pago) e não está na planilha. Cadastrar na aba Contratos e lançar empenhos e pagamentos.` });
+    });
+    const sem = SIAFE.linhas.filter(l => !l.contrato);
+    if (sem.length) gerais.push({ tipo: 'info', valor: 0, texto: `${new Set(sem.map(l => l.ne)).size} empenho(s) do SIAFE sem contrato identificado (${R$(sem.reduce((a, l) => a + l.emp, 0))}). Não precisam ir para a planilha, salvo se forem de algum contrato.` });
+    const n = porContrato.reduce((a, x) => a + x.tarefas.length, 0) + gerais.filter(g => g.tipo !== 'info').length;
+    return { porContrato, gerais, n, dadosAte };
+  }
+
+  const linhaTarefa = t => `<li class="cf-${t.tipo}"><span class="cf-ic" aria-hidden="true">${ICONE[t.tipo]}</span><div><span class="cf-rot">${ROTULO[t.tipo]}</span><div>${t.texto}</div></div></li>`;
+  const resumoTot = x => `<div class="cf-tot"><span>Planilha: empenhado <b>${R$(x.plan.emp)}</b> · pago <b>${R$(x.plan.pago)}</b></span><span>SIAFE: empenhado <b>${R$(x.sia.emp)}</b> · pago <b>${R$(x.sia.pago)}</b></span></div>`;
+
+  function renderConf() {
+    const btn = document.getElementById('btnConf');
+    btn.style.display = '';
+    document.getElementById('nConf').textContent = CONF.n;
+    btn.classList.toggle('ok', CONF.n === 0);
+    const pend = CONF.porContrato.filter(x => x.tarefas.length), ok = CONF.porContrato.filter(x => !x.tarefas.length && x.temSiafe);
+    const cont = {}; CONF.porContrato.forEach(x => x.tarefas.forEach(t => cont[t.tipo] = (cont[t.tipo] || 0) + 1));
+    CONF.gerais.forEach(t => cont[t.tipo] = (cont[t.tipo] || 0) + 1);
+    document.getElementById('gvCorpo').innerHTML = `
+      <p class="cf-nota">Comparação da contratos.xlsx com o relatório do SIAFE publicado no Painel SIAFE (<b>${CONF.dadosAte}</b>). No SIAFE, pago = pagamento processado, com ou sem ordem bancária. Lançamentos feitos depois dessa data aparecem como "Conferir".</p>
+      <div class="cf-chips">${Object.entries(cont).map(([k, v]) => `<span class="cf-chip cf-${k}">${ICONE[k]} ${ROTULO[k]}: <b>${v}</b></span>`).join('') || '<span class="cf-chip cf-ok">✓ Nenhuma pendência</span>'}</div>
+      ${CONF.gerais.length ? `<div class="cf-bloco"><h4>Geral</h4><ul class="cf-lista">${CONF.gerais.map(linhaTarefa).join('')}</ul></div>` : ''}
+      ${pend.map(x => `<div class="cf-bloco"><h4><a href="#${encodeURIComponent(x.c.Contrato)}" onclick="fecharConf()">${esc(x.c.Contrato)} · ${esc(x.c.Contratada)}</a><span class="cf-n">${x.tarefas.length} pendência(s)</span></h4>
+        ${resumoTot(x)}<ul class="cf-lista">${x.tarefas.map(linhaTarefa).join('')}</ul></div>`).join('')}
+      ${ok.length ? `<div class="cf-bloco"><h4>✓ Conferem com o SIAFE</h4><p class="cf-nota" style="margin:0">${ok.map(x => esc(x.c.Contrato)).join(' · ')}</p></div>` : ''}`;
+  }
+  function textoConf() {
+    const limpa = h => h.replace(/<[^>]+>/g, '');
+    const out = [`Conferência Execução Contratual × SIAFE (${CONF.dadosAte})`];
+    CONF.gerais.forEach(t => out.push(`- ${ROTULO[t.tipo]}: ${limpa(t.texto)}`));
+    CONF.porContrato.filter(x => x.tarefas.length).forEach(x => { out.push('', `${x.c.Contrato} · ${x.c.Contratada}`); x.tarefas.forEach(t => out.push(`- ${ROTULO[t.tipo]}: ${limpa(t.texto)}`)); });
+    return out.join('\n');
+  }
+  function copiarConf(b) {
+    try { navigator.clipboard.writeText(textoConf()).then(() => { b.textContent = '✓ Copiado'; setTimeout(() => b.textContent = 'Copiar lista', 1500); }); }
+    catch (e) { b.textContent = 'Não foi possível copiar'; }
+  }
+  function abrirConf() { document.getElementById('gaveta').classList.remove('oculto'); }
+  function fecharConf() { document.getElementById('gaveta').classList.add('oculto'); }
+  function confContrato(c) {
+    const el = document.getElementById('cConf');
+    if (!CONF) { el.innerHTML = '<div class="vazio">Dados do SIAFE indisponíveis para conferência.</div>'; return; }
+    const x = CONF.porContrato.find(y => y.c.Contrato === c.Contrato);
+    if (!x || !x.temSiafe) { el.innerHTML = `<div class="vazio">Contrato sem movimentação no relatório do SIAFE (${CONF.dadosAte}).</div>`; return; }
+    el.innerHTML = resumoTot(x) + (x.tarefas.length ? `<ul class="cf-lista">${x.tarefas.map(linhaTarefa).join('')}</ul>`
+      : `<div class="cf-okmsg">✓ Confere com o SIAFE (${CONF.dadosAte}).</div>`);
+  }
+
   function irPara(cod) { location.hash = cod ? encodeURIComponent(cod) : ''; }
   function rotear(manterRolagem) {
     const cod = decodeURIComponent(location.hash.slice(1));
@@ -622,6 +793,11 @@
       document.getElementById('sel').innerHTML = C.map((c, i) => `<option value="${i}">${c.Contrato} — ${c.Contratada}</option>`).join('');
       window.addEventListener('hashchange', () => rotear());
       aplicarFonte('');
+      // conferência com o SIAFE (usa os dados do Painel SIAFE; se indisponíveis, o botão não aparece)
+      return fetch('siafe/dados/siafe.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).then(s => {
+        if (!s || !s.linhas) return;
+        SIAFE = s; CONF = reconciliar(); renderConf(); rotear(true);
+      }).catch(() => {});
     })
     .catch(e => { document.getElementById('atualizado').textContent = ''; document.getElementById('erro').textContent = e.message; });
 </script>

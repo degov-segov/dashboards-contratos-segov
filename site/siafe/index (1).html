@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Execução SIAFE | SEGOV/TJCE</title>
+<style>
+  :root {
+    --navy:#33267a; --azul:#5b4bc4; --verde:#1f9d68; --verde-esc:#17744d; --ambar:#d08a00; --ambar-esc:#8a5a00;
+    --verm:#b91c1c; --cinza:#e6ebf2; --line:#e3e0f1; --muted:#6b6a85; --bg:#f5f4fb; --texto:#1c1840;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI",Arial,sans-serif; background:var(--bg); color:var(--texto); }
+  header { background:linear-gradient(115deg,#241a5c,#4c3aa0); color:#fff; border-bottom:4px solid #9b8cf0; }
+  .selo { display:inline-block; font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); padding:3px 8px; border-radius:20px; margin-bottom:6px; }
+  .hwrap { max-width:1440px; margin:0 auto; padding:22px 32px; display:flex; align-items:center; gap:18px; }
+  .hwrap h1 { font-size:26px; }
+  .hwrap p { font-size:13px; opacity:.85; margin-top:4px; }
+  .espaco { flex:1; }
+  main { max-width:1440px; margin:0 auto; padding:22px 32px 48px; }
+  .secao { display:flex; align-items:center; gap:12px; margin:28px 0 12px; font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#3d4b5f; }
+  .secao:after { content:""; flex:1; height:1px; background:var(--line); }
+  .btn { display:inline-flex; align-items:center; gap:6px; border:1px solid #c9d5e5; background:#fff; color:var(--navy); padding:9px 14px; border-radius:9px; font-weight:700; font-size:13px; cursor:pointer; }
+  .btn:hover { background:#eef4fb; }
+  select { font-size:14px; padding:9px 12px; border:1px solid #c9d5e5; border-radius:9px; background:#fff; color:var(--navy); font-weight:600; min-width:320px; }
+  .barra-topo { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+
+  /* Cards de indicadores */
+  .kpis { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; }
+  .kpis.k4 { grid-template-columns:repeat(4,1fr); }
+  .kpi { background:#fff; border:1px solid var(--line); border-top:4px solid var(--navy); border-radius:12px; padding:14px 16px; box-shadow:0 4px 14px rgba(29,54,88,.05); }
+  .kpi .rot { font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+  .kpi .val { font-size:21px; font-weight:800; margin-top:6px; font-variant-numeric:tabular-nums; color:var(--navy); }
+  .kpi .sub { font-size:12px; color:var(--muted); margin-top:4px; line-height:1.4; }
+  .kpi.azul { border-top-color:var(--azul); } .kpi.azul .val { color:var(--azul); }
+  .kpi.verde { border-top-color:var(--verde); } .kpi.verde .val { color:var(--verde-esc); }
+  .kpi.ambar { border-top-color:var(--ambar); } .kpi.ambar .val { color:var(--ambar-esc); }
+  .kpi.verm { border-top-color:var(--verm); } .kpi.verm .val { color:var(--verm); }
+  .kpi.cinza { border-top-color:#94a3b8; } .kpi.cinza .val { color:#475569; }
+
+  /* Caixas */
+  .caixa { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px 22px; box-shadow:0 4px 14px rgba(29,54,88,.05); }
+  .ident { display:grid; grid-template-columns:1.4fr 1fr; gap:20px; }
+  .ident h2 { font-size:22px; color:var(--navy); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .ident .obj { color:#4b5b70; margin-top:6px; font-size:14px; line-height:1.5; }
+  .ident dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:13px; }
+  .ident dt { color:var(--muted); } .ident dd { font-weight:600; }
+  .nota { font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5; }
+
+  /* Termômetro */
+  .termo { margin-bottom:18px; } .termo:last-of-type { margin-bottom:0; }
+  .termo .lin { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; margin-bottom:6px; }
+  .termo .pct { font-weight:800; font-size:17px; font-variant-numeric:tabular-nums; }
+  .trilho { position:relative; height:28px; background:var(--cinza); border-radius:8px; overflow:hidden; display:flex; gap:2px; }
+  .seg { height:100%; display:flex; align-items:center; justify-content:flex-end; padding:0 10px; color:#fff; font-size:12px; font-weight:700; white-space:nowrap; min-width:0; overflow:hidden; }
+  .seg:first-child { border-radius:8px 0 0 8px; } .seg:last-child { border-radius:0 8px 8px 0; } .seg:only-child { border-radius:8px; }
+  .seg.azul { background:linear-gradient(90deg,#0b2f63,#1d4f91); } .seg.verde { background:linear-gradient(90deg,#17744d,#1f9d68); }
+  .seg.ambar { background:var(--ambar); } .seg.cinza { background:#c5ceda; color:#334155; justify-content:center; }
+  .seg.estouro { background:var(--verm); }
+  .termo .ref { display:flex; justify-content:space-between; font-size:11px; color:#8a96a6; margin-top:4px; font-family:Consolas,monospace; }
+  .legenda { display:flex; flex-wrap:wrap; gap:18px; font-size:12px; color:#4b5b70; margin-top:12px; }
+  .legenda i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+
+  /* Mini cards da composição */
+  .mini { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px; }
+  .mini div { border-radius:10px; padding:12px 14px; border:1px solid; }
+  .mini span { display:block; font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
+  .mini strong { display:block; font-size:19px; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .mini small { font-size:12px; opacity:.8; }
+  .m-verde { background:#e8f7f0; border-color:#b6e2cd !important; color:var(--verde-esc); }
+  .m-ambar { background:#fdf5e4; border-color:#ecd39c !important; color:var(--ambar-esc); }
+  .m-azul { background:#efedfb; border-color:#cfc8f0 !important; color:var(--navy); }
+  .m-cinza { background:#f5f7fa; border-color:#dde3ea !important; color:#475569; }
+
+  /* Tabelas */
+  .tab { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 4px 14px rgba(29,54,88,.05); }
+  .tab-tit { background:var(--navy); color:#fff; padding:13px 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .tab-tit b { font-size:15px; } .tab-tit span { font-size:12px; opacity:.8; }
+  .rolagem { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th { background:#f6f8fb; color:#4b5b70; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid #eef2f7; vertical-align:top; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .mono { font-family:Consolas,monospace; font-size:12px; color:#4b5b70; }
+  .fraco { color:#8a96a6; font-size:11.5px; display:block; margin-top:2px; }
+  tr.anul td { background:#fdf6e6; }
+  tr.anul td:first-child { box-shadow:inset 4px 0 0 var(--ambar); }
+  tr.anul .valor { color:var(--verm); font-weight:700; }
+  tr.clic { cursor:pointer; } tr.clic:hover td { background:#eef4fb; }
+  tfoot td { background:#f0eefa; font-weight:700; border-top:2px solid var(--navy); }
+  .vinc { list-style:none; font-size:12.5px; line-height:1.55; }
+  .vinc .ok { color:var(--verde-esc); } .vinc .ab { color:var(--ambar-esc); }
+  .tag { display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; border:1px solid transparent; }
+  .t-vig, .t-pago { background:#e8f7f0; color:#14754e; border-color:#b6e2cd; }
+  .t-enc { background:#fdecec; color:var(--verm); border-color:#f3c0c0; }
+  .t-ab, .t-com { background:#fdf5e4; color:var(--ambar-esc); border-color:#ecd39c; }
+  .t-sem { background:#f1f4f8; color:#475569; border-color:#d5dce5; }
+  .t-anul { background:#fff; color:var(--verm); border-color:#f3c0c0; }
+  .t-neg { background:var(--verm); color:#fff; }
+  .minibar { display:flex; align-items:center; gap:8px; justify-content:flex-end; }
+  .minibar .tr { width:70px; height:7px; background:var(--cinza); border-radius:4px; overflow:hidden; }
+  .minibar .tr i { display:block; height:100%; background:var(--verde); border-radius:4px; }
+  #gTabela th, #gTabela td { padding:10px 9px; }
+  #gTabela td:nth-child(2) { min-width:190px; }
+  #gTabela .minibar .tr { width:44px; }
+  .vazio { color:var(--muted); font-style:italic; padding:18px 20px; }
+  .alerta { background:#fdf5e4; border:1px solid #ecd39c; color:var(--ambar-esc); border-radius:10px; padding:10px 14px; font-size:13px; margin-top:12px; }
+  #erro { color:var(--verm); font-weight:600; }
+  .oculto { display:none; }
+
+  @media (max-width:1100px) { .kpis { grid-template-columns:repeat(3,1fr); } .mini, .kpis.k4 { grid-template-columns:repeat(2,1fr); } .ident { grid-template-columns:1fr; } }
+  @media (max-width:640px) { .kpis, .mini, .kpis.k4 { grid-template-columns:1fr; } main, .hwrap { padding-left:16px; padding-right:16px; } select { min-width:0; width:100%; } }
+</style>
+<style>
+  .kpis.k5 { grid-template-columns:repeat(5,1fr); }
+  /* pago com OB (sólido ✓) × sem OB (listrado ◐) */
+  .seg.hatch { background:repeating-linear-gradient(135deg,#1f9d68 0 3px,#c9ecd9 3px 7px); color:#0f3d2a; text-shadow:0 0 3px #fff, 0 0 3px #fff; justify-content:center; }
+  .sl { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px; white-space:nowrap; margin-top:2px; }
+  .sl-ob { background:#e8f7f0; color:#14754e; border:1px solid #b6e2cd; }
+  .sl-sem { background:repeating-linear-gradient(135deg,#e8f7f0 0 4px,#ffffff 4px 8px); color:#14754e; border:1px dashed #1f9d68; }
+  .t-semob { background:repeating-linear-gradient(135deg,#d7f0e3 0 4px,#ffffff 4px 8px); color:#14754e; border:1px dashed #1f9d68 !important; }
+  .val-sem { display:inline-block; padding:1px 6px; border-radius:5px; border:1px dashed #1f9d68; background:repeating-linear-gradient(135deg,#eef9f3 0 4px,#fff 4px 8px); color:#14754e; font-weight:700; }
+  tr.lin-sem td:first-child { box-shadow:inset 4px 0 0 0 #1f9d68; }
+  .m-semob { background:repeating-linear-gradient(135deg,#eef9f3 0 6px,#fff 6px 12px); border:1px dashed #1f9d68 !important; color:#14754e; }
+  .kpi.semob { border-top:4px dashed #1f9d68; background:repeating-linear-gradient(135deg,#f3fbf7 0 6px,#fff 6px 12px); }
+  .minibar .tr { display:flex; }
+  .hwrap a.btn { text-decoration:none; }
+  .busca { font-size:14px; padding:9px 12px; border:1px solid #c9d5e5; border-radius:9px; background:#fff; color:var(--navy); min-width:280px; }
+  .barras .linha { display:grid; grid-template-columns:260px 1fr 150px; gap:14px; align-items:center; padding:7px 0; border-bottom:1px dashed #eef2f7; cursor:pointer; }
+  .barras .linha:hover { background:#f6f4fd; }
+  .barras .linha:last-child { border-bottom:0; }
+  .barras .nome { font-size:13px; line-height:1.3; }
+  .barras .nome b { color:var(--navy); }
+  .barras .tot { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; font-size:13px; }
+  .barras .trilho { height:22px; background:transparent; }
+  .obs { font-size:12.5px; color:#4b5b70; line-height:1.45; max-width:420px; }
+  .t-liq { background:#efedfb; color:var(--navy); border-color:#cfc8f0; }
+  .fonte { font-size:11.5px; color:var(--muted); margin-top:26px; line-height:1.5; }
+  @media (max-width:1100px) { .kpis.k5 { grid-template-columns:repeat(2,1fr); } .barras .linha { grid-template-columns:1fr; gap:4px; } .barras .tot { text-align:left; } }
+</style>
+<script src="../graficos.js"></script>
+<style>
+  .fonte-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:4px; }
+  .fonte-bar .rot { font-size:12px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:#3d4b5f; margin-right:4px; }
+  .fonte-bar .btn.ativo { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .fonte-bar .btn i { display:inline-block; width:10px; height:10px; border-radius:3px; }
+  table.rf td, table.rf th { font-size:14px; }
+  table.rf tr.tot td { font-weight:800; background:#f0eefa; border-top:2px solid var(--navy); }
+  table.rf td:first-child { white-space:nowrap; font-weight:700; }
+  table.rf .sw { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
+  .t-semctr { background:#fdf5e4; color:#8a5a00; border-color:#ecd39c; }
+  .kpi .div { font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5; }
+  /* saldo do empenho em destaque */
+  .kpi.saldo { background:#33267a; border-top-color:#9b8cf0 !important; }
+  .kpi.saldo .rot, .kpi.saldo .sub, .kpi.saldo .div { color:#e4defc !important; }
+  .kpi.saldo .val { color:#fff !important; font-size:30px; }
+  td.sd, th.sd { background:#efedfb; }
+  td.sd { font-weight:800; color:#33267a; font-size:15px; }
+  tr.tot td.sd { background:#e2ddf8; }
+  .saldo-box { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:14px; }
+  .saldo-box > div { border-radius:12px; padding:14px 16px; background:#fff; border:1px solid var(--line); }
+  .saldo-box .principal { background:#33267a; color:#fff; border:0; }
+  .saldo-box .principal span, .saldo-box .principal small { color:#e4defc; }
+  .saldo-box span { font-size:11.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+  .saldo-box b { display:block; font-size:26px; margin:4px 0; }
+  .saldo-box small { font-size:12px; color:var(--muted); }
+  @media (max-width:1100px) { .saldo-box { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div><span class="selo">Execução orçamentária · relatório SIAFE-CE</span><h1>Execução Orçamentária e Financeira — SIAFE</h1><p>SEGOV / TJCE · <span id="atualizado">Carregando dados…</span></p></div>
+    <div class="espaco"></div>
+    <a class="btn" href="../">Painel de execução contratual →</a>
+  </div>
+</header>
+
+<main>
+  <div id="erro"></div>
+  <div class="fonte-bar" id="fonteBar"></div>
+
+  <!-- ===================== VISÃO GERAL ===================== -->
+  <section id="vGeral">
+    <div class="secao">Resumo por fonte</div>
+    <div class="tab"><div class="rolagem"><table class="rf" id="gFonte"></table></div></div>
+
+    <div class="secao" id="gTitKpi">Consolidado</div>
+    <div class="kpis k4" id="gKpis" style="grid-template-columns:1fr 1fr 1fr 1.25fr"></div>
+
+    <div class="secao">Saldo do empenho por contrato</div>
+    <div class="g-card" id="gBarras"></div>
+
+    <div class="secao">Contratos e credores — clique para abrir</div>
+    <div class="barra-topo" style="margin-bottom:10px"><input class="busca" id="busca" placeholder="Filtrar por contrato, credor ou objeto…" oninput="visaoGeral()"></div>
+    <div class="tab"><div class="rolagem"><table id="gTabela"></table></div></div>
+  </section>
+
+  <!-- ===================== PAINEL DO CONTRATO ===================== -->
+  <section id="vContrato" class="oculto">
+    <div class="barra-topo">
+      <button class="btn" onclick="irPara('')">← Visão geral</button>
+      <select id="sel" onchange="irPara(this.value)"></select>
+    </div>
+
+    <div class="secao">Identificação</div>
+    <div class="caixa ident" id="cIdent"></div>
+
+    <div class="secao">Resumo por fonte</div>
+    <div class="tab"><div class="rolagem"><table class="rf" id="cFonte"></table></div></div>
+
+    <div class="secao">Execução</div>
+    <div class="caixa" id="cTermo"></div>
+
+    <div class="secao">Saldo do empenho</div>
+    <div class="saldo-box" id="cSaldo"></div>
+
+    <div class="secao">Notas de empenho</div>
+    <div class="tab" id="cEmp"></div>
+  </section>
+
+  <div class="fonte" id="fonte"></div>
+</main>
+
+<script>
+  /* ---------- utilitários ---------- */
+  const R$ = v => (v == null || isNaN(v)) ? '—' : (Number(v) || 0).toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+  const P2 = v => (v == null || !isFinite(v)) ? '—' : (v * 100).toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 }) + '%';
+  const DT = v => v ? new Date(v).toLocaleDateString('pt-BR', { timeZone:'UTC' }) : null;
+  const H = v => v == null ? '—' : String(v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const cent = v => Math.round((Number(v) || 0) * 100);
+  const soma = (l, f) => l.reduce((s, x) => s + cent(x[f]), 0) / 100;
+  const dif = (a, b) => (cent(a) - cent(b)) / 100;
+  const unicos = l => [...new Set(l.filter(Boolean))];
+  const semCT = o => (o || '').replace(/^\s*CT\s*-?\s*\d+\s*\/\s*\d{4}\s*-\s*/i, '');
+  const corta = (o, n = 160) => o && o.length > n ? o.slice(0, n).trim() + '…' : o;
+  const kpi = (cor, rot, val, sub, div) => `<div class="kpi ${cor}"><div class="rot">${rot}</div><div class="val">${val}</div><div class="sub">${sub}</div>${div ? `<div class="div">${div}</div>` : ''}</div>`;
+
+  /* ---------- fontes: Tesouro (UG 040001) e Fermoju (UG 040101) ---------- */
+  const TES = 'Tesouro (UG 040001)', FER = 'Fermoju (UG 040101)';
+  const nomeFonte = f => /040001/.test(f || '') ? TES : /040101/.test(f || '') ? FER : (f || '—');
+  const COR_FONTE = { [TES]: '#2a78d6', [FER]: '#eb6834' };
+  const FONTES = [TES, FER];
+  let D = null, TODAS = [], L = [], CAD = {}, CONTRATOS = [], FONTE = '';
+
+  /* ---------- pago com OB (sólido ✓) × sem OB (listrado ◐) ---------- */
+  const COR = { ob:'#1f9d68', saldo:'#c5ceda' };
+  const HATCH = 'repeating-linear-gradient(135deg,#1f9d68 0 3px,#c9ecd9 3px 7px)';
+  const legendaPago = `<div class="legenda"><span><i style="background:${COR.ob}"></i>✓ Pago com OB (executado)</span><span><i style="background:${HATCH}"></i>◐ Pago sem OB (aguardando ordem bancária)</span><span><i style="background:${COR.saldo}"></i>Saldo do empenho</span></div>`;
+  const minibar2 = t => { const b = t.emp || 1;
+    return `<div class="minibar">${P2(t.perc)}<span class="tr"><i style="width:${Math.min(100, t.ob / b * 100)}%;border-radius:4px 0 0 4px"></i><i style="width:${Math.min(100, t.semOB / b * 100)}%;background:${HATCH};border-radius:0 4px 4px 0"></i></span></div>`; };
+  const valSem = v => v > 0 ? `<span class="val-sem">${R$(v)}</span>` : '—';
+
+  /* ---------- agregações ---------- */
+  function totais(l) {
+    const emp = soma(l, 'emp'), pago = soma(l, 'liq'), ob = soma(l, 'pago');
+    return { emp, pago, ob, semOB: dif(pago, ob), saldo: dif(emp, pago), perc: emp ? pago / emp : null, nes: unicos(l.map(x => x.ne)).length };
+  }
+  function situacaoNE(t) {
+    if (t.pago === 0) return '<span class="tag t-sem">Sem pagamento</span>';
+    const total = cent(t.pago) >= cent(t.emp);
+    if (t.semOB > 0) return `<span class="tag t-semob">◐ ${total ? 'Aguarda OB' : 'Parcial · aguarda OB'}</span>`;
+    return total ? '<span class="tag t-pago">✓ Pago</span>' : '<span class="tag t-liq">✓ Pago parcial</span>';
+  }
+  // contrato de cada linha; sem contrato = uma entrada por credor
+  const chave = l => l.contrato || 'Sem contrato · ' + (l.credor || 'credor não informado');
+  function montarContratos() {
+    const mapa = new Map();
+    L.forEach(l => { const k = chave(l); if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(l); });
+    CONTRATOS = [...mapa.entries()].map(([cod, linhas]) => {
+      const l0 = linhas[0], semCtr = !l0.contrato, cad = (!semCtr && CAD[cod]) || {};
+      return { cod, semCtr, linhas, cad, credor: l0.credor, doc: l0.credorDoc,
+               rot: semCtr ? 'Sem contrato' : cod, nome: semCtr ? l0.credor : (cad.contratada || l0.credor),
+               objeto: semCtr ? semCT(l0.obs) : (cad.objeto || semCT(linhas.find(x => /^\s*CT/i.test(x.obs || ''))?.obs || l0.obs)),
+               fontes: unicos(linhas.map(x => x.fonte)), t: totais(linhas), nes: unicos(linhas.map(x => x.ne)) };
+    }).sort((a, b) => (a.semCtr - b.semCtr) || b.t.emp - a.t.emp);
+  }
+
+  /* ---------- tabela "Resumo por fonte" (Tesouro, Fermoju e Total) ---------- */
+  function tabelaFontes(linhas, soPresentes) {
+    const fs = FONTES.filter(f => !soPresentes || linhas.some(l => l.fonte === f));
+    const lin = (rot, cor, t, cls) => `<tr class="${cls || ''}"><td>${cor ? `<span class="sw" style="background:${cor}"></span>` : ''}${rot}</td>
+      <td class="n">${t.nes}</td><td class="n">${R$(t.emp)}</td><td class="n">${R$(t.pago)}</td><td class="n">${R$(t.ob)}</td><td class="n">${valSem(t.semOB)}</td>
+      <td class="n">${minibar2(t)}</td><td class="n sd">${R$(t.saldo)}</td></tr>`;
+    return `<thead><tr><th>Fonte</th><th class="n">Empenhos</th><th class="n">Empenhado</th><th class="n">Pago total</th><th class="n">✓ Pago com OB</th><th class="n">◐ Pago sem OB</th>
+      <th class="n">% pago</th><th class="n sd">Saldo do empenho</th></tr></thead>
+      <tbody>${fs.map(f => lin(f, COR_FONTE[f], totais(linhas.filter(l => l.fonte === f)), FONTE && FONTE !== f ? 'fraco-l' : '')).join('')}
+      ${lin('Total (Tesouro + Fermoju)', null, totais(linhas.filter(l => fs.includes(l.fonte))), 'tot')}</tbody>`;
+  }
+
+  /* ---------- filtro por fonte ---------- */
+  function aplicarFonte(f) {
+    FONTE = f;
+    L = f ? TODAS.filter(l => l.fonte === f) : TODAS;
+    montarContratos();
+    document.getElementById('fonteBar').innerHTML = `<span class="rot">Fonte</span>` +
+      ['', ...FONTES].map(v => `<button class="btn ${v === f ? 'ativo' : ''}" onclick="aplicarFonte('${v}')">${v ? `<i style="background:${COR_FONTE[v]}"></i>` : ''}${v || 'Total'}</button>`).join('');
+    const sel = document.getElementById('sel'), atual = decodeURIComponent(location.hash.slice(1));
+    sel.innerHTML = CONTRATOS.map(c => `<option value="${H(c.cod)}">${H(c.rot)} — ${H(c.nome)}</option>`).join('');
+    if (atual) sel.value = atual;
+    visaoGeral(); rotear(true);
+  }
+
+  /* ---------- VISÃO GERAL ---------- */
+  function visaoGeral() {
+    document.getElementById('gFonte').innerHTML = tabelaFontes(TODAS, false);
+    const T = totais(L), tf = f => totais(L.filter(l => l.fonte === f));
+    const div = campo => FONTE ? '' : FONTES.map(f => `${f.split(' ')[0]}: ${R$(tf(f)[campo])}`).join(' · ');
+    document.getElementById('gTitKpi').textContent = FONTE ? `Consolidado — ${FONTE}` : 'Consolidado — Tesouro + Fermoju';
+    document.getElementById('gKpis').innerHTML = [
+      ['azul', 'Empenhado (líquido)', R$(T.emp), `${T.nes} notas de empenho · ${CONTRATOS.filter(c => !c.semCtr).length} contratos · ${CONTRATOS.filter(c => c.semCtr).length} credor(es) sem contrato`, div('emp')],
+      ['verde ob', '✓ Pago com OB (executado)', R$(T.ob), P2(T.emp ? T.ob / T.emp : null) + ' do empenhado · ordem bancária emitida', div('ob')],
+      ['verde semob', '◐ Pago sem OB', R$(T.semOB), 'Processado no SIAFE, aguardando ordem bancária', div('semOB')],
+      ['saldo', 'Saldo do empenho', R$(T.saldo), 'Empenhado ainda não pago · ' + P2(T.emp ? T.saldo / T.emp : null) + ' do empenhado', div('saldo')],
+    ].map(k => kpi(...k)).join('');
+
+    G.ranking(document.getElementById('gBarras'), { cor: '#6250d6',
+      linhas: CONTRATOS.filter(c => c.t.saldo >= 1).sort((a, b) => b.t.saldo - a.t.saldo)
+        .map(c => ({ rot: c.semCtr ? 'Sem contrato' : c.rot, sub: c.nome + ' · ' + P2(c.t.emp ? c.t.saldo / c.t.emp : null) + ' do empenhado', v: c.t.saldo })) });
+    const zerados = CONTRATOS.filter(c => c.t.saldo < 1).length;
+    if (zerados) document.getElementById('gBarras').insertAdjacentHTML('beforeend', `<div class="legenda">${zerados} contrato(s)/credor(es) sem saldo de empenho (totalmente pagos ou com resíduo de centavos).</div>`);
+
+    const q = (document.getElementById('busca').value || '').toLowerCase();
+    const lista = CONTRATOS.filter(c => !q || [c.rot, c.nome, c.credor, c.objeto, c.doc].join(' ').toLowerCase().includes(q));
+    const S = totais(lista.flatMap(c => c.linhas));
+    document.getElementById('gTabela').innerHTML =
+      `<thead><tr><th>Contrato</th><th>Credor / objeto</th><th>Fonte</th><th class="n">Empenhado</th>
+       <th class="n">✓ Pago com OB</th><th class="n">◐ Pago sem OB</th><th class="n">% pago</th><th class="n sd">Saldo do empenho</th></tr></thead>
+       <tbody>${lista.map(c => `<tr class="clic" onclick="irPara('${H(c.cod).replace(/'/g, '&#39;')}')">
+         <td style="white-space:nowrap">${c.semCtr ? '<span class="tag t-semctr">Sem contrato</span>' : `<b>${H(c.rot)}</b>`}</td>
+         <td>${H(c.nome)}<span class="fraco">${c.semCtr ? 'CNPJ/CPF ' + H(c.doc) + ' · ' : ''}${H(corta(c.objeto, 100))}</span></td>
+         <td style="white-space:nowrap">${c.fontes.map(f => `<span class="sw" style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${COR_FONTE[f]};margin-right:4px"></span>${f.split(' ')[0]}`).join('<br>')}</td>
+         <td class="n">${R$(c.t.emp)}</td><td class="n">${c.t.ob ? R$(c.t.ob) : '—'}</td><td class="n">${valSem(c.t.semOB)}</td>
+         <td class="n">${minibar2(c.t)}</td><td class="n sd">${c.t.saldo > 0.004 ? R$(c.t.saldo) : '—'}</td></tr>`).join('')
+         || '<tr><td colspan="8" class="vazio">Nenhum contrato encontrado.</td></tr>'}</tbody>
+       <tfoot><tr><td colspan="3">TOTAL${q || FONTE ? ' (filtrado)' : ''}</td><td class="n">${R$(S.emp)}</td><td class="n">${R$(S.ob)}</td>
+       <td class="n">${R$(S.semOB)}</td><td class="n">${P2(S.perc)}</td><td class="n sd">${R$(S.saldo)}</td></tr></tfoot>`;
+  }
+
+  /* ---------- termômetros ---------- */
+  function termo(titulo, base, v) {
+    if (!base) return '';
+    const pct = v / base, estouro = v > base, w = Math.min(100, v / Math.max(base, v) * 100);
+    return `<div class="termo"><div class="lin"><span>${titulo}</span><span class="pct" style="color:var(--navy)">${P2(pct)}</span></div>
+      <div class="trilho"><div class="seg ${estouro ? 'estouro' : 'azul'}" style="width:${w}%">${w > 14 ? R$(v) : ''}</div></div>
+      <div class="ref"><span>${R$(v)}</span><span>de ${R$(base)}</span></div></div>`;
+  }
+  function termoPago(t) {
+    if (!t.emp) return '';
+    const wOB = Math.min(100, t.ob / t.emp * 100), wSem = Math.min(100 - wOB, t.semOB / t.emp * 100);
+    return `<div class="termo"><div class="lin"><span>Pago × Empenhado</span><span class="pct" style="color:var(--verde-esc)">${P2(t.perc)}</span></div>
+      <div class="trilho">${wOB ? `<div class="seg verde" style="width:${wOB}%">${wOB > 14 ? '✓ ' + R$(t.ob) : ''}</div>` : ''}${wSem ? `<div class="seg hatch" style="width:${wSem}%">${wSem > 14 ? '◐ ' + R$(t.semOB) : ''}</div>` : ''}</div>
+      <div class="ref"><span>✓ com OB ${R$(t.ob)} · ◐ sem OB ${R$(t.semOB)} · saldo ${R$(t.saldo)}</span><span>de ${R$(t.emp)}</span></div></div>`;
+  }
+
+  /* ---------- PAINEL DO CONTRATO / CREDOR ---------- */
+  function dashboard(c) {
+    document.getElementById('sel').value = c.cod;
+    const t = c.t, l = c.linhas, cad = c.cad;
+    const fim = cad.fimVigencia ? (new Date(cad.fimVigencia) < new Date() ? '<span class="tag t-enc">Encerrado</span>' : '<span class="tag t-vig">Vigente</span>') : '';
+    document.getElementById('cIdent').innerHTML = `
+      <div><h2>${c.semCtr ? '<span class="tag t-semctr">Sem contrato</span> ' : H(c.rot) + ' · '}${H(c.nome)} ${fim}</h2>
+        <div class="obj">${H(c.objeto)}</div>
+        <div class="nota">${c.semCtr ? 'Empenhos deste credor sem número de contrato na observação. Para vincular a um contrato, use a aba Vínculos SIAFE da contratos.xlsx.' : 'Dados do SIAFE-CE.'} Pago = pagamento processado (com e sem ordem bancária).</div></div>
+      <dl>
+        <dt>Credor (SIAFE)</dt><dd>${H(c.credor)}</dd>
+        <dt>CNPJ/CPF</dt><dd class="mono">${H(c.doc)}</dd>
+        <dt>Fonte</dt><dd>${H(c.fontes.join(' · '))}</dd>
+        ${cad.valorGlobal ? `<dt>Valor global</dt><dd>${R$(cad.valorGlobal)}</dd>` : ''}
+        ${cad.limiteEmpenho ? `<dt>Limite de empenho 2026</dt><dd>${R$(cad.limiteEmpenho)}</dd>` : ''}
+        ${cad.fimVigencia ? `<dt>Fim da vigência</dt><dd>${DT(cad.fimVigencia)}</dd>` : ''}
+      </dl>`;
+    document.getElementById('cFonte').innerHTML = tabelaFontes(l, true);
+    const tsf = f => totais(l.filter(x => x.fonte === f));
+    document.getElementById('cSaldo').innerHTML = `
+      <div class="principal"><span>Saldo do empenho${FONTE ? ' · ' + H(FONTE) : ''}</span><b>${R$(t.saldo)}</b><small>${P2(t.emp ? t.saldo / t.emp : null)} do empenhado de ${R$(t.emp)} ainda não pago</small></div>
+      ${FONTES.map(f => { const x = tsf(f); return `<div><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${COR_FONTE[f]};margin-right:6px"></i>${f}</span>
+        <b style="color:var(--navy)">${x.emp ? R$(x.saldo) : '—'}</b><small>${x.emp ? 'de ' + R$(x.emp) + ' empenhado' : 'sem empenho nesta fonte'}</small></div>`; }).join('')}`;
+    document.getElementById('cTermo').innerHTML = termoPago(t) +
+      (!FONTE && cad.limiteEmpenho ? termo(`Empenhado × Limite de empenho 2026`, cad.limiteEmpenho, t.emp) : '') +
+      (!FONTE && cad.valorGlobal ? termo(`Empenhado × Valor global do contrato`, cad.valorGlobal, t.emp) : '') + legendaPago;
+
+    const porNE = c.nes.slice().sort().map(ne => { const ll = l.filter(x => x.ne === ne); return { ne, ll, t: totais(ll) }; });
+    let n = 0;
+    document.getElementById('cEmp').innerHTML = `<div class="tab-tit"><b>Notas de empenho</b><span>${porNE.length} empenho(s) · empenhado líquido do SIAFE</span></div>
+      <div class="rolagem"><table><thead><tr><th>#</th><th>Empenho</th><th>Fonte</th><th>Referência (observação)</th><th class="n">Empenhado</th>
+      <th class="n">✓ Pago com OB</th><th class="n">◐ Pago sem OB</th><th class="n">% pago</th><th>Situação</th><th class="n sd">Saldo do empenho</th></tr></thead>
+      <tbody>${porNE.map(r => `<tr class="${r.t.semOB > 0 ? 'lin-sem' : ''}"><td>${++n}</td><td class="mono" style="white-space:nowrap"><b>${H(r.ne)}</b><span class="fraco">${H(r.ll[0].processo)}</span></td>
+        <td style="white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${COR_FONTE[r.ll[0].fonte]};margin-right:5px"></span>${H(r.ll[0].fonte.split(' ')[0])}</td>
+        <td style="min-width:220px"><div class="obs" title="${H(r.ll[0].obs)}">${H(corta(semCT(r.ll[0].obs), 80))}</div></td>
+        <td class="n">${R$(r.t.emp)}</td><td class="n">${r.t.ob ? R$(r.t.ob) : '—'}</td><td class="n">${valSem(r.t.semOB)}</td><td class="n">${minibar2(r.t)}</td><td style="white-space:nowrap">${situacaoNE(r.t)}</td><td class="n sd">${r.t.saldo > 0.004 ? R$(r.t.saldo) : '—'}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="4">TOTAL</td><td class="n">${R$(t.emp)}</td><td class="n">${R$(t.ob)}</td><td class="n">${R$(t.semOB)}</td><td class="n">${P2(t.perc)}</td><td></td><td class="n sd">${R$(t.saldo)}</td></tr></tfoot></table></div>`;
+  }
+
+  /* ---------- navegação ---------- */
+  function irPara(cod) { location.hash = cod ? encodeURIComponent(cod) : ''; }
+  function rotear(manterRolagem) {
+    const cod = decodeURIComponent(location.hash.slice(1));
+    const c = CONTRATOS.find(x => x.cod === cod);
+    document.getElementById('vGeral').classList.toggle('oculto', !!c);
+    document.getElementById('vContrato').classList.toggle('oculto', !c);
+    if (c) dashboard(c);
+    if (manterRolagem !== true) window.scrollTo(0, 0);
+  }
+
+  fetch('dados/siafe.json?v=' + Date.now())
+    .then(r => { if (!r.ok) throw new Error('Arquivo de dados não encontrado (dados/siafe.json).'); return r.json(); })
+    .then(json => {
+      D = json;
+      TODAS = (json.linhas || []).map(l => Object.assign({}, l, { fonte: nomeFonte(l.fonte) }));
+      Object.entries(json.cadastro || {}).forEach(([k, c]) => CAD[k] = {
+        contratada: c.Contratada ?? c.contratada, objeto: c.Objeto ?? c.objeto,
+        valorGlobal: Number(c['Valor global (R$)'] ?? c.valorGlobal) || null,
+        limiteEmpenho: Number(c['Limite de empenho 2026 (R$)'] ?? c.limiteEmpenho) || null,
+        fimVigencia: c['Fim da vigência'] ?? c.fimVigencia ?? null });
+      const fmt = d => d ? new Date(d).toLocaleString('pt-BR', { dateStyle:'short', timeStyle:'short' }) : '—';
+      const rel = json.relatorios || [];
+      document.getElementById('atualizado').textContent = rel.map(r => `${nomeFonte((r.ugs || [])[0]).split(' ')[0]}: dados até ${fmt(r.dadosAte)}`).join(' · ');
+      document.getElementById('fonte').innerHTML = `<b>Fonte:</b> SIAFE-CE — Detalhamento das Despesas (Empenho, Liquidação e Pagamento — Ordem Cronológica). Relatórios: ` +
+        rel.map(r => `${H(r.arquivo)} (${H((r.ugs || []).join(', '))}, impresso em ${fmt(r.impressoEm)})`).join('; ') +
+        `. Empenhado líquido de anulações. Pago = pagamento processado (nota de liquidação): ✓ com ordem bancária emitida; ◐ aguardando ordem bancária. Publicado em ${fmt(json.atualizadoEm)}. CPFs mascarados.`;
+      window.addEventListener('hashchange', () => rotear());
+      aplicarFonte('');
+    })
+    .catch(e => { document.getElementById('atualizado').textContent = ''; document.getElementById('erro').textContent = e.message; });
+</script>
+</body>
+</html>

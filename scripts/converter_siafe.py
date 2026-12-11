@@ -4,9 +4,10 @@ Gera os dados dos painéis (site/siafe/dados/siafe.json) a partir dos relatório
 e do cadastro de contratos (Planilhas/contratos.xlsx, aba Contratos).
 
 Como atualizar
-- Exporte o relatório do SIAFE em Excel (.xlsx), um arquivo por Unidade Gestora (ex.: 040001 e 040101),
-  e envie para a pasta Planilhas/SIAFE. O nome do arquivo não importa.
-- Para cada Unidade Gestora vale o relatório mais recente (data "Impresso em"); os antigos podem ficar ou ser apagados.
+- Envie para a pasta Planilhas/SIAFE o relatório em Excel (.xlsx). Pode ser um único arquivo com as duas
+  Unidades Gestoras (040001 Tesouro e 040101 Fermoju) ou um arquivo por UG. O nome do arquivo não importa.
+- Para cada Unidade Gestora vale o relatório mais recente que a contém (data "Impresso em");
+  os antigos podem ficar ou ser apagados.
 - O contrato de cada empenho é o código "CT-xxx/aaaa" escrito na observação. Sem código, vale o contrato
   mais citado para o mesmo credor. A aba "Vínculos SIAFE" da contratos.xlsx (colunas "Nº do empenho" e
   "Contrato") permite indicar manualmente o contrato de qualquer empenho.
@@ -177,19 +178,23 @@ def ler_cadastro():
     return cad, vinc
 
 
-# ---------- relatórios: o mais recente de cada conjunto de Unidades Gestoras ----------
+# ---------- relatórios: para cada Unidade Gestora vale o relatório mais recente que a contém ----------
+# Um mesmo arquivo pode trazer uma ou várias UGs (ex.: Tesouro e Fermoju juntos).
 arquivos = [a for a in sorted(ORIGEM.glob("*.xlsx")) if not a.name.startswith("~$")]
 if not arquivos:
     raise SystemExit("Nenhum relatório .xlsx encontrado em Planilhas/SIAFE.")
-por_ug = {}
-for a in arquivos:
-    info, regs = ler_relatorio(a)
-    chave = tuple(sorted(info["ugs"]))
-    atual = por_ug.get(chave)
-    if not atual or (info["impressoEm"] or "", info["arquivo"]) > (atual[0]["impressoEm"] or "", atual[0]["arquivo"]):
-        por_ug[chave] = (info, regs)
-relatorios = sorted((v[0] for v in por_ug.values()), key=lambda i: i["ugs"])
-linhas = [l for v in por_ug.values() for l in v[1]]
+lidos = sorted((ler_relatorio(a) for a in arquivos), key=lambda x: (x[0]["impressoEm"] or "", x[0]["arquivo"]), reverse=True)
+cobertas, relatorios, linhas = set(), [], []
+for info, regs in lidos:
+    novas = [u for u in info["ugs"] if u[:6] not in cobertas]
+    if not novas:
+        print(f"Ignorado (há relatório mais recente para as mesmas UGs): {info['arquivo']}")
+        continue
+    cobertas.update(u[:6] for u in novas)
+    usadas = [l for l in regs if l["ug"] in novas]
+    relatorios.append({**info, "ugs": novas, "linhas": len(usadas)})
+    linhas.extend(usadas)
+relatorios.sort(key=lambda i: i["ugs"])
 for r in relatorios:
     print(f"Relatório usado: {r['arquivo']} · {', '.join(r['ugs'])} · impresso em {r['impressoEm']} · {r['linhas']} linhas")
 
